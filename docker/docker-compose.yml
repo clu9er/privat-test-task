@@ -1,0 +1,54 @@
+services:
+  pg-master:
+    build:
+      context: ./master
+      dockerfile: Dockerfile
+    container_name: pg-master
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: demo
+      REPLICATOR_PASSWORD: password
+    ports:
+      - "5433:5432"
+    volumes:
+      - ../sql:/sql
+      - pg-master-data:/var/lib/postgresql/data
+      - ./master/config/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./master/config/pg_hba.conf:/etc/postgresql/pg_hba.conf.d/replication_hba.conf:ro
+    command: -c config_file=/etc/postgresql/postgresql.conf
+    networks:
+      - pgnet
+
+  pg-replica:
+    build:
+      context: ./replica
+      dockerfile: Dockerfile
+    container_name: pg-replica
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: demo
+      PGSYSCONFDIR: /etc/postgresql-common
+    ports:
+      - "5434:5432"
+    volumes:
+      - ../sql:/sql
+      - pg-replica-data:/var/lib/postgresql/data
+      - ./replica/config/postgresql.conf:/etc/postgresql/postgresql.conf:ro
+      - ./replica/config/pg_service.conf:/var/lib/postgresql/.pg_service.conf:ro
+    command: -c config_file=/etc/postgresql/postgresql.conf
+    depends_on:
+      - pg-master
+    networks:
+      - pgnet
+
+networks:
+  pgnet:
+    driver: bridge
+
+volumes:
+  pg-master-data:
+  pg-replica-data:

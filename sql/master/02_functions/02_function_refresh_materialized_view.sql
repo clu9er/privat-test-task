@@ -1,0 +1,8 @@
+CREATE OR REPLACE FUNCTION refresh_client_summary()
+RETURNS TRIGGER AS $$
+BEGIN
+    REFRESH MATERIALIZED VIEW CONCURRENTLY client_amount_summary_view;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
